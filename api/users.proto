@@ -1,0 +1,35 @@
+syntax="proto3";
+
+option go_package = "github.com/HunterXIII/auth_service/api;auth.v1";
+
+
+message User {
+    int64 id = 1;
+    string email = 2;
+}
+
+message RegisterRequest {
+    string email = 1;
+    string password = 2;
+}
+
+message LoginRequest {
+    string email = 1;
+    string password = 2;
+}
+
+message LoginResponse {
+    string access_token = 1;
+}
+
+message GetUserByIdRequest {
+    int64 id = 1;
+}
+
+
+service AuthService {
+    rpc Register(RegisterRequest) returns (User);
+    rpc Login(LoginRequest) returns (LoginResponse);
+    rpc GetUserById(GetUserByIdRequest) returns (User);
+}
+
