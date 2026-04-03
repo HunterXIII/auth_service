@@ -1,6 +1,6 @@
 syntax="proto3";
 
-option go_package = "github.com/HunterXIII/auth_service/api;auth.v1";
+option go_package = "github.com/HunterXIII/auth_service/api;authv1";
 
 
 message User {
