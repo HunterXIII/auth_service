@@ -14,9 +14,11 @@ import (
 
 	pb "github.com/HunterXIII/auth_service/gen"
 	"github.com/HunterXIII/auth_service/handler"
+	"github.com/HunterXIII/auth_service/notification"
 	"github.com/HunterXIII/auth_service/repo"
 	_ "github.com/jackc/pgx/v5/stdlib"
 	"github.com/joho/godotenv"
+	amqp "github.com/rabbitmq/amqp091-go"
 	httpSwagger "github.com/swaggo/http-swagger"
 	"google.golang.org/grpc"
 )
@@ -30,7 +32,7 @@ func main() {
 	logger := slog.New(slog.NewTextHandler(os.Stdout, nil))
 	slog.SetDefault(logger)
 
-	// Init DB
+	// Connect to DB
 	connectString := fmt.Sprintf("postgres://%s:%s@localhost:5436/%s", os.Getenv("POSTGRES_USER"), os.Getenv("POSTGRES_PASSWORD"), os.Getenv("POSTGRES_DB"))
 	db, err := sql.Open("pgx", connectString)
 	if err != nil {
@@ -46,9 +48,22 @@ func main() {
 
 	logger.Info("Succesful connect to database")
 
+	// Connect to rabbit
+	conn, err := amqp.Dial(fmt.Sprintf("amqp://%s:%s@%s:5672/", os.Getenv("RABBIT_USER"), os.Getenv("RABBIT_PASSWORD"), os.Getenv("RABBIT_HOST")))
+	if err != nil {
+		logger.Error("Failed connect to rabbit", "error", err)
+		return
+	}
+	defer conn.Close()
+	notificationProducer, err := notification.NewNotificationProducer(conn)
+	if err != nil {
+		logger.Error("Failed connect to rabbit", "error", err)
+		return
+	}
+
 	// Init
 	userRepo := repo.NewUsersRepository(db, logger)
-	userHandler := handler.NewUsersHandler(userRepo, logger)
+	userHandler := handler.NewUsersHandler(userRepo, logger, notificationProducer)
 
 	// Handle
 	mux := http.NewServeMux()

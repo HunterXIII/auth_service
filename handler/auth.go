@@ -10,6 +10,7 @@ import (
 	"strconv"
 	"time"
 
+	"github.com/HunterXIII/auth_service/notification"
 	"github.com/HunterXIII/auth_service/repo"
 	"github.com/HunterXIII/auth_service/validator"
 	"github.com/golang-jwt/jwt/v5"
@@ -34,13 +35,15 @@ type UsersHandler struct {
 	repo      *repo.UsersRepository
 	logger    *slog.Logger
 	jwtSecret []byte
+	producer  *notification.NotificationProducer
 }
 
-func NewUsersHandler(repo *repo.UsersRepository, logger *slog.Logger) *UsersHandler {
+func NewUsersHandler(repo *repo.UsersRepository, logger *slog.Logger, n *notification.NotificationProducer) *UsersHandler {
 	return &UsersHandler{
 		repo:      repo,
 		logger:    logger,
 		jwtSecret: []byte(os.Getenv("SECRET")),
+		producer:  n,
 	}
 }
 
@@ -70,6 +73,12 @@ func (h *UsersHandler) Register() http.HandlerFunc {
 			return
 		}
 
+		h.producer.Publish(r.Context(), notification.Notification{
+			UserId:  user.Id,
+			Email:   user.Email,
+			Title:   "Welcome!",
+			Content: "Thanks for registering",
+		})
 		WriteJson(http.StatusCreated, User{Id: user.Id, Email: user.Email}, w)
 	}
 }
