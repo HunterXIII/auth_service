@@ -1,0 +1,6 @@
+.git
+bin/
+obj/
+*.test
+auth_service
+node_modules/
