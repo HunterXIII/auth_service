@@ -33,14 +33,14 @@ type User struct {
 type UsersHandler struct {
 	repo      *repo.UsersRepository
 	logger    *slog.Logger
-	JwtSecret []byte
+	jwtSecret []byte
 }
 
 func NewUsersHandler(repo *repo.UsersRepository, logger *slog.Logger) *UsersHandler {
 	return &UsersHandler{
 		repo:      repo,
 		logger:    logger,
-		JwtSecret: []byte(os.Getenv("SECRET")),
+		jwtSecret: []byte(os.Getenv("SECRET")),
 	}
 }
 
@@ -104,7 +104,7 @@ func (h *UsersHandler) Login() http.HandlerFunc {
 			"exp": time.Now().Add(5 * time.Minute).Unix(),
 		})
 
-		tokenString, err := token.SignedString(h.JwtSecret)
+		tokenString, err := token.SignedString(h.jwtSecret)
 		if err != nil {
 			WriteJson(http.StatusInternalServerError, fmt.Sprintf("Couldn't generate token: %s", err), w)
 			return
