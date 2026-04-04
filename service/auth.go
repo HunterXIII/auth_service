@@ -17,9 +17,15 @@ import (
 	"google.golang.org/grpc/status"
 )
 
+type UserProvider interface {
+	CreateUser(ctx context.Context, email, password string) (*repo.User, error)
+	GetByEmail(ctx context.Context, email string) (*repo.User, error)
+	GetById(ctx context.Context, id int64) (*repo.User, error)
+}
+
 type AuthService struct {
 	authv1.UnimplementedAuthServiceServer
-	repo      *repo.UsersRepository
+	repo      UserProvider
 	logger    *slog.Logger
 	jwtSecret string
 }
@@ -69,7 +75,7 @@ func (s *AuthService) Login(ctx context.Context, request *authv1.LoginRequest) (
 		"exp": time.Now().Add(5 * time.Minute).Unix(),
 	})
 
-	tokenString, err := token.SignedString(s.jwtSecret)
+	tokenString, err := token.SignedString([]byte(s.jwtSecret))
 	if err != nil {
 		return nil, status.Error(codes.Internal, "Couldn't generate token")
 	}

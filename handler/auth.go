@@ -104,7 +104,7 @@ func (h *UsersHandler) Login() http.HandlerFunc {
 			"exp": time.Now().Add(5 * time.Minute).Unix(),
 		})
 
-		tokenString, err := token.SignedString(h.jwtSecret)
+		tokenString, err := token.SignedString([]byte(h.jwtSecret))
 		if err != nil {
 			WriteJson(http.StatusInternalServerError, fmt.Sprintf("Couldn't generate token: %s", err), w)
 			return
